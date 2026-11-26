@@ -1,0 +1,98 @@
+# Edit this source file; run.sh supplies its absolute path to all three nodes.
+navi_intent_scan:
+  ros__parameters:
+    target_frame: base_link
+    transform_tolerance: 0.05
+    queue_size: 2
+    min_height: 0.05
+    max_height: 0.30
+    angle_min: -3.141592653589793
+    angle_max: 3.141592653589793
+    angle_increment: 0.017453292519943295
+    scan_time: 0.10
+    range_min: 0.05
+    range_max: 8.0
+    use_inf: true
+
+navi_intent_planner:
+  ros__parameters:
+    shadow_only: true
+    scan_topic: /navi/scan
+    upper_open_topic: /navi/planner/upper_open_fraction
+    external_stop_topic: /navi/planner/external_stop
+    occupancy_grid_topic: /navi/planner/map
+    waypoint_topic: /navi/planner/waypoint
+    local_goal_topic: /navi/planner/local_goal
+    path_topic: /navi/planner/path
+    status_topic: /navi/planner/status
+    global_frame: odom
+    base_frame: base_link
+    tf_timeout_s: 0.10
+    min_scan_range_m: 0.05
+    max_scan_range_m: 8.0
+    unobserved_bins_are_unknown: true
+    exit_detection_enabled: false
+    require_upper_evidence: false
+    require_geometric_exit_confirmation: false
+    upper_open_can_confirm_exit: false
+    map_resolution_m: 0.05
+    map_size_x_m: 12.0
+    map_size_y_m: 6.0
+    map_center_x_m: 0.0
+    map_center_y_m: 0.0
+    map_miss_log_odds: -0.40
+    # Local frontier search; completion refers to the current planning window.
+    planning_window_size_m: 6.0
+    # Circumscribed radius of the measured centered 0.40 x 0.30 m body.
+    robot_radius_m: 0.25
+    safety_margin_m: 0.03
+    frontier_min_cluster_cells: 1
+    frontier_information_radius_m: 2.0
+    waypoint_lookahead_m: 0.45
+    waypoint_reached_m: 0.15
+    minimum_waypoint_distance_m: 0.25
+    planner_information_weight: 1.0
+    planner_distance_weight: 0.25
+    planner_clearance_weight: 0.20
+    planner_heading_weight: 0.10
+    planner_use_initial_heading_reference: false
+    # General exploration. run_cave.sh selects the entry profile below.
+    entry_distance_m: 0.0
+    entry_half_angle_deg: 60.0
+    entry_heading_weight: 1.5
+    planner_path_clearance_weight: 0.75
+    planner_path_clearance_target_m: 0.50
+    planning_period_s: 0.50
+    nominal_scan_rate_hz: 10.0
+    map_publish_period_s: 0.50
+    status_heartbeat_s: 0.10
+    reset_on_time_jump: true
+    time_jump_tolerance_s: 0.001
+
+navi_intent_output:
+  ros__parameters:
+    global_frame: odom
+    base_frame: base_link
+    planner_status_topic: /navi/planner/status
+    intent_topic: /navi/intent
+    twist_topic: /navi/intent/twist
+    # Require the patched estimator to confirm real LiDAR corrections.
+    lio_quality_required: true
+    lio_quality_topic: /fast_lio/localization_status
+    lio_quality_reception_timeout_s: 0.50
+    lio_quality_max_age_s: 0.50
+    lio_quality_future_tolerance_s: 0.05
+    lio_quality_recovery_frames: 3
+    lio_quality_global_frame: camera_init
+    lio_quality_body_frame: body
+    publish_hz: 20.0
+    max_speed_mps: 0.20
+    max_yaw_rate_rps: 0.10
+    heading_gain: 1.0  # in-place alignment gain; tracking uses pure pursuit
+    turn_in_place_enter_deg: 60.0
+    turn_in_place_exit_deg: 30.0
+    goal_tolerance_m: 0.10
+    slowdown_distance_m: 0.40
+    max_plan_age_s: 2.0
+    max_pose_age_s: 2.0
+    future_tolerance_s: 0.05

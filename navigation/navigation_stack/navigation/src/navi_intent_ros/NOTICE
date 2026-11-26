@@ -1,0 +1,23 @@
+Navi-BPX
+Copyright 2026 navi contributors
+
+Portions of the hierarchical action and command integration under
+source/navi/navi/tasks/navigation/go2/mdp are adapted from NVIDIA Isaac Lab and
+reused by the BPX task profile.
+Those portions retain their BSD-3-Clause file headers; the license text is in
+third_party/licenses/IsaacLab-BSD-3-Clause.txt.
+
+The native CE-Nav checkpoint inference graph in
+source/navi/navi/policies/cenav.py is an interoperability reimplementation of
+CE-Nav by Kai Yang and contributors. CE-Nav is licensed under MIT; the pinned
+source revision, checkpoint hashes, and license text are recorded under
+third_party/manifest.yaml and third_party/licenses/CE-Nav-MIT.txt.
+
+Vendored subset in navi_intent_ros (2026-10-04):
+Only the NumPy exploration algorithms, Pose2D and wrap_angle are included in
+navi_intent_core. Imports use the independent navi_intent_core namespace.
+The Isaac Lab task integration, CE-Nav policy/checkpoints, simulator adapters
+and rendering modules referenced above are NOT included in this package.
+The ROS adapter was adapted from the local navi_exploration_ros adapter, with
+isolated node/topic defaults and per-decision pose diagnostics. No BPX SDK or
+actuation code is included. The existing Apache-2.0 license is retained.

@@ -1,0 +1,4 @@
+# Optional provider; OMIT if using apt/system cv2. Never install both providers.
+# 4.12+ wheels require NumPy 2 on current Python versions.
+opencv-python>=4.8,<4.12
+numpy>=1.24.4,<2

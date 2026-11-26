@@ -1,0 +1,15 @@
+# Install AFTER JetPack-matched NVIDIA torch and torchvision are validated.
+# Deliberately excludes torch, torchvision, ultralytics and OpenCV provider.
+-r requirements.txt
+depthai>=2.29,<3
+matplotlib>=3.7,<3.11
+pillow>=9.4,<12
+pyyaml>=6,<7
+requests>=2.31,<3
+scipy>=1.10,<1.16
+tqdm>=4.66.1,<5
+psutil>=5.9,<8
+py-cpuinfo>=9,<10
+pandas>=2,<3
+polars>=0.20,<2
+nvidia-ml-py>=12

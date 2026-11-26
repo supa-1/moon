@@ -1,0 +1,40 @@
+{
+  "patch_id": "fastlio-quality-session-v1-20261030",
+  "received_archive_sha256": "121aeabe446002e27e73c5811313b7977012b8973017161fa75760d271789b2c",
+  "files": [
+    {
+      "path": "src/laserMapping.cpp",
+      "payload": "source/src/laserMapping.cpp",
+      "accepted_sha256": [
+        "63fc4d567e3952d4c7a5d08a9d3b15ded6ceb919ae75f463abf25c851c1af1f9",
+        "4e2a1c11c8067f342fb0d5ecaee3fc6c98cd5a1ad06d11d8689b87fea78d28e4",
+        "12955a08100388ef0f003f7cf961364265168f0ef1379132a961e560da3c83b2"
+      ],
+      "patched_sha256": "7fd4a7f7603235d9be77afa785b05ce3f3a074c9cc7f1aded2ce22f60977954d"
+    },
+    {
+      "path": "src/IMU_Processing.hpp",
+      "payload": "source/src/IMU_Processing.hpp",
+      "accepted_sha256": [
+        "2b786c50c255a118fe95c9b017ef13af9e27a79b0624a718d4e192c3e5ca138d"
+      ],
+      "patched_sha256": "1e45b31d32f5c18f9e361064caea4aef0636dc99ce31099af1058b4a6a37ac6d"
+    },
+    {
+      "path": "include/IKFoM_toolkit/esekfom/esekfom.hpp",
+      "payload": "source/include/IKFoM_toolkit/esekfom/esekfom.hpp",
+      "accepted_sha256": [
+        "b990411209fe06ae64112c8bc807b0c2a13922fc1460ec2745c6701cc9344e85"
+      ],
+      "patched_sha256": "0ef551760efb48c021932fdd8e2f770e71627ff1f823fce8d1de4484836cbf67"
+    },
+    {
+      "path": "include/navi_lio_quality.hpp",
+      "payload": "source/include/navi_lio_quality.hpp",
+      "accepted_sha256": [
+        null
+      ],
+      "patched_sha256": "bd2faae55b96a3d53d8214b7914a23e3a000f50df982f1de974e92537a84f85a"
+    }
+  ]
+}

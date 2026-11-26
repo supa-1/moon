@@ -1,0 +1,4 @@
+# MUST install with --no-deps after requirements-vision.txt.
+# Prevent the resolver from replacing Jetson CUDA torch or system cv2.
+ultralytics==8.4.95
+ultralytics-thop>=2.0.18,<3

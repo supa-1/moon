@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RGB实时深度与靠近诊断</title>
+<style>
+body{margin:20px;background:#101720;color:#e8eef5;font:16px/1.5 sans-serif}main{max-width:1120px;margin:auto}
+h1{font-size:25px;margin:0 0 4px}.hint,small{color:#aebfd0}.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:16px 0}
+.card{background:#1c2938;border:1px solid #3c5269;border-radius:10px;padding:14px}.number{font-size:28px;font-weight:700;margin:5px 0;color:#73decd}
+.warning{background:#382e1a;border:1px solid #947039;border-radius:8px;padding:12px;margin-bottom:12px;white-space:pre-wrap}.good{border-color:#2f8f77;background:#15352c}
+img{max-width:100%;width:100%;border:1px solid #456;border-radius:8px;display:block}pre{background:#17212f;padding:14px;border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:760px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.number{font-size:22px}}
+</style></head><body><main>
+<h1>RGB实时深度与靠近诊断</h1>
+<div class="hint">只读画面。关闭网页不会停车；运行终端按Ctrl+C退出。靠近阶段相机按约定关闭，数值会明确标为最后一帧。</div>
+<div class="cards">
+ <div class="card">当前框中心深度<div id="live" class="number">等待图像</div><small id="liveHint">无有效深度时不会用0代替距离</small></div>
+ <div class="card">暂算平均值（仅显示）<div id="draft" class="number">等待采样</div><small id="draftHint">不足25帧时不能用于靠近</small></div>
+ <div class="card">完整批次平均值<div id="mean" class="number">尚未通过</div><small id="meanHint">剔除无效值和离群值后统计</small></div>
+ <div class="card">机械狗阶段<div id="phase" class="number">预热</div><small id="phaseHint">等待主程序状态</small></div>
+</div>
+<div id="decision" class="warning">等待测距和主程序诊断…</div>
+<div id="connection" class="hint"></div>
+<p><a id="originalImage" href="/frame" target="_blank" style="color:#acd">打开原分辨率识别画面</a>（1920×1080，BMP无压缩）</p>
+<img id="frame" alt="等待相机画面">
+<pre id="info">等待相机与首次推理…</pre><pre id="boxes">等待识别框深度…</pre>
+</main><script>
+const reasons={no_candidate:'当前帧未检出符合类别和阈值的目标',candidate_stop:'发现候选，先停车再静止测距',stale_frame:'图像过旧或帧号重复，本帧不用于判定',stale_depth:'当前测距帧过旧',off_center:'目标中心偏离允许的直行区域',depth_batch_collecting:'正在累计识别帧中心深度',depth_batch_invalid:'本批有效中心深度不足',depth_batch_outliers:'剔除离群值后有效深度不足',depth_batch_mixed:'深度分散过大，暂不采用平均值',depth_mean_ready:'完整批次平均深度已通过统计',depth_mean_stale:'平均深度的有效样本已过旧',depth_locked:'初始平均距离已锁定，后续仅使用里程计',camera_frozen_no_lock:'相机已关闭，未锁定可用距离',center_depth_valid:'有效',center_depth_invalid:'无效：0值、超范围或非有限值',center_depth_shape_invalid:'没有可用的对齐深度图',center_outside_image:'框中心在图像之外',center_box_invalid:'识别框无效'};
+const phases={PREHEAT:'预热',PREHEAT_CONFIRM:'测距预热',PREVIEW_ONLY:'仅预览',WAIT_READY:'等待就绪',STAND:'起立',WALK_READY:'准备行走',WALK:'搜索行走',SEARCH_STOP:'停车确认',PRECISION:'静止测距',FREEZE_VISION:'等待相机关闭',APPROACH:'里程计靠近',APPROACH_BRAKE:'靠近暂停',FINAL_STOP:'最终停车',RELEASE:'释放控制',SIT:'请求趴下',SETTLE:'确认趴姿',DONE:'完成',FAULT:'故障退出'};
+const byId=id=>document.getElementById(id),known=n=>typeof n==='number'&&Number.isFinite(n),m=n=>known(n)?n.toFixed(3)+' m':'无',value=n=>n??'无';
+let busy=false;
+async function refresh(){if(busy)return;busy=true;try{
+ const s=await(await fetch('/status.json',{cache:'no-store'})).json(),p=s.motion_progress||{},c=p.confirmation||{},frozen=!!s.frozen;
+ byId('live').textContent=s.center_depth_reason==='center_depth_valid'?m(s.center_depth_m):'无有效值';
+ byId('liveHint').textContent=(frozen?'最后一帧（相机已关闭）；':'本帧；')+(reasons[s.center_depth_reason]||s.center_depth_reason||'尚未取到框中心深度')+(known(s.center_depth_m)&&s.center_depth_reason!=='center_depth_valid'?'；原始值 '+m(s.center_depth_m):'');
+ byId('draft').textContent=m(s.preview_mean_m);
+ byId('draftHint').textContent='采集 '+value(s.sample_count)+'/'+value(s.batch_required_samples||s.required_samples)+'；暂保留 '+value(s.preview_inlier_count)+'，暂剔除 '+value(s.preview_outlier_count)+'；仅显示';
+ byId('mean').textContent=known(s.depth_m)?m(s.depth_m):'尚未通过';
+ byId('meanHint').textContent=known(s.depth_m)?'已通过深度统计；仍需对正、时间和里程计检查':'未满足完整批次或有效性要求';
+ byId('phase').textContent=phases[p.controller_phase||s.phase]||p.controller_phase||s.phase;
+ byId('phaseHint').textContent='主程序结果：'+(p.outcome||'尚未结束');
+ const lines=['视觉判定：'+(reasons[s.reason]||s.reason||'等待数据')];
+ if(p.outcome==='confirmation_failed')lines.unshift('未执行靠近：停车后的精识确认超时。');
+ if(c.blockers?.length)lines.push('主程序未通过的条件：\n• '+c.blockers.join('\n• '));
+ else if(c.ready_to_approach)lines.push('测距、对正和里程计条件已通过，等待主程序切换阶段。');
+ if(known(c.remaining_s)&&s.phase==='PRECISION')lines.push('本次确认剩余：'+c.remaining_s.toFixed(1)+' 秒');
+ if(frozen)lines.push('相机已关闭：以上保留最后一次测距数据，不能视为当前距离。');
+ byId('decision').textContent=lines.join('\n');byId('decision').className=c.ready_to_approach?'warning good':'warning';
+ byId('connection').textContent=(frozen?'已冻结最后一帧':'画面更新距今 '+value(s.updated_ago_s)+' 秒')+'；图片和数值取自同一帧。';
+ const detail=[
+ '识别原图：'+(s.camera_image_size?s.camera_image_size.join('×'):'等待图像')+'；推理长边：'+value(s.inference_image_size)+'；预览格式：'+(s.preview_format==='bmp'?'BMP（无压缩）':value(s.preview_format)),
+ '对应深度像素：'+value(s.depth_pixel_xy)+'；深度图：'+(s.depth_image_size?s.depth_image_size.join('×'):'尚未读取'),
+ '相机：'+value(s.camera_source)+'；选中类别：'+value(s.class_name)+'；置信度：'+value(s.confidence)+'；要求≥'+value(s.trigger_confidence),
+ '当前中心像素：'+value(s.center_pixel_xy)+'；偏离中心比例：'+(known(s.center_offset_fraction)?s.center_offset_fraction.toFixed(3):'无')+'；允许≤'+value(s.center_tolerance_fraction),
+ '当前帧是否对正：'+value(s.center_ok)+'；两条竖线标出允许的直行中心区域',
+ '采集：'+value(s.sample_count)+'/'+value(s.batch_required_samples||s.required_samples)+'；有效：'+value(s.valid_count)+'；无效：'+value(s.invalid_count)+'；最终离群：'+value(s.outlier_count)+'；最终保留：'+value(s.inlier_count),
+ '暂算保留值跨度：'+m(s.preview_spread_m)+'；完整批次最少保留：'+value(s.minimum_inliers),
+ '深度图在配置范围内的像素比例：'+(known(s.depth_valid_ratio)?(s.depth_valid_ratio*100).toFixed(1)+'%':'无')+'；配置深度范围：'+value(s.depth_min_m)+'～'+value(s.depth_max_m)+'米',
+ '图像年龄：'+value(s.frame_age_s)+'秒；允许≤'+value(s.max_age_s)+'秒；处理耗时：'+value(s.processing_s)+'秒；RGB/深度时间差：'+value(s.sync_delta_s)+'秒',
+ '主程序收到的测距年龄：'+value(c.measurement_age_s)+'秒；数据检查通过：'+value(c.data_accepted),
+ '锁定平均深度：'+m(p.locked_depth_m)+'；期望保留：'+m(p.stop_distance_m)+'；计划前进：'+m(p.planned_travel_m)+'；里程计已前进：'+m(p.travelled_m)+'；剩余：'+m(p.remaining_travel_m),
+ '主程序原因：'+value(p.controller_reason),
+ '模型：'+value(s.model_path),
+ '跟踪ID仅供显示，不参与判定。暂算平均值不用于运动；完整25帧平均值仍需通过原有检查。'
+ ];byId('info').textContent=detail.join('\n');
+ byId('boxes').textContent=(s.box_depths||[]).map((b,i)=>'框'+(i+1)+(b.selected?' [当前选中]':'')+'；类别ID='+b.class_id+'；中心深度='+m(b.depth_m)+'；'+(reasons[b.reason]||b.reason)).join('\n')||'当前没有识别框或尚未读取显示用深度。';
+ if(s.has_image){byId('frame').src=(s.frame_url||'/frame.jpg')+'?t='+Date.now();byId('originalImage').href=s.frame_url||'/frame';}
+}catch(e){byId('connection').textContent='程序已退出或预览连接中断。页面保留最后读到的数值；最终失败原因见终端和 logs/last_depth_diagnostic.json。';}finally{busy=false}}
+setInterval(refresh,200);refresh();
+</script></body></html>

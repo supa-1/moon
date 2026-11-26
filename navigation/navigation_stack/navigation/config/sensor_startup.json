@@ -1,0 +1,10 @@
+{
+  "lidar_topic": "/livox/lidar",
+  "imu_topic": "/livox/imu",
+  "timeout_s": 30.0,
+  "max_age_s": 0.5,
+  "future_tolerance_s": 0.05,
+  "max_sensor_skew_s": 0.25,
+  "reception_timeout_s": 0.5,
+  "required_lidar_frames": 5
+}

@@ -1,0 +1,14 @@
+{
+  "schema": "navi-runtime-budget-v1",
+  "input_max_age_s": 0.5,
+  "input_reception_timeout_s": 0.5,
+  "pose_max_age_s": 0.5,
+  "plan_max_age_s": 0.8,
+  "route_max_age_s": 15.0,
+  "recovery_frames": 3,
+  "future_tolerance_s": 0.05,
+  "tf_lookup_timeout_s": 0.05,
+  "status_heartbeat_s": 0.1,
+  "map_publish_period_s": 0.5,
+  "path_publish_period_s": 0.5
+}

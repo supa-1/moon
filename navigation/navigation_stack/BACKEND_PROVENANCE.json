@@ -1,0 +1,11 @@
+{
+  "received_directory": "G:/dog_navi_1027",
+  "jetson_controller_directory": "/home/nvidia/dog_navi_1027",
+  "strategy": "Runtime imports only SDK class/config/scaling from installed controller; never invokes old main or start_ros_stack. Navigation is a separate bundled process.",
+  "received_files_sha256": {
+    "autonomous_lidar_control.py": "1605e640ba13204b900435aa67b4fe1b3f45f74a61b50c424103599da95d4f71",
+    "autonomy_config.py": "9d13bb15aa432b3ef6af8b93b1d844ee7d18b54d099de655a6e6c58e240a8448",
+    "intent_relay.py": "b1b96c755379f1e56c9fdfddcde67d28117764b2e186600f4c65e845257ae18a",
+    "run_autonomous.sh": "0423dabcb9ece0b479e3404a38596a1d45d5ee08fa8846a7ba0ad61f9384e832"
+  }
+}

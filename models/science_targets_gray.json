@@ -1,0 +1,13 @@
+{
+  "source": "C:\\Users\\56278\\Desktop\\rubis\\比赛最终目标物_YOLO训练_20261111\\02_灰度版\\比赛目标物_灰度_best.pt",
+  "sha256": "f022247a21b8daa5a53130cb97f5ba3454adb91abb04ddf2f1acf6b0a128edc0",
+  "model_family": "YOLO26n",
+  "ultralytics": "8.4.95",
+  "training_image_size": 640,
+  "names": {
+    "0": "science_target_1",
+    "1": "science_target_2",
+    "2": "cube"
+  },
+  "hardware_connected": false
+}

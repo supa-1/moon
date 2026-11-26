@@ -1,0 +1,68 @@
+# 2026-10-08 调参（窄通道 + 机械臂半视野遮挡场景），改动原因：
+# 1) blind 0.5 -> 0.3：通道约 0.9 m 宽，雷达距两侧壁约 0.45 m，原 0.5 m 近距离过滤
+#    会把侧壁点全部滤掉，横向匹配约束直接丢失。0.3 保留侧壁，同时滤掉 0.3 m 内的
+#    机身/机械臂近回波。若机械臂最近回波落在 0.3~0.45 m，应改用按角度/区域屏蔽，
+#    不要继续加大 blind。
+# 2) filter_size_surf 0.5 -> 0.15、filter_size_map 0.5 -> 0.25：0.5 m 体素在 0.9 m
+#    通道里每米墙面只剩一两个点，匹配约束不足，遮挡时极易失效。
+# 3) point_filter_num 3 -> 1：不再抽稀原始点；若 Jetson CPU 占用过高，先回调为 2。
+# 4) 显式设置源码实际读取的 quality.min_effective_points=20。20 与当前程序默认值一致，
+#    因此这次修复只消除“配置看似生效、实际未加载”的歧义，不改变现有定位门限。
+#    旧键 mapping.min_effect_points 从未被当前 FAST-LIO 源码读取，禁止继续使用。
+/**:
+  ros__parameters:
+    feature_extract_enable: false
+    point_filter_num: 1
+    max_iteration: 3
+    filter_size_surf: 0.15
+    filter_size_map: 0.25
+    cube_side_length: 1000.0
+    # Production default: avoid per-frame position-log I/O on the Jetson hot path.
+    # Use an explicit diagnostic profile when runtime position logging is needed.
+    runtime_pos_log_enable: false
+    map_file_path: ./test.pcd
+    common:
+      lid_topic: /livox/lidar
+      imu_topic: /livox/imu
+      time_sync_en: false
+      time_offset_lidar_to_imu: 0.0
+    preprocess:
+      lidar_type: 1
+      scan_line: 4
+      blind: 0.3
+      timestamp_unit: 3
+      scan_rate: 10
+    mapping:
+      acc_cov: 0.1
+      gyr_cov: 0.1
+      b_acc_cov: 0.0001
+      b_gyr_cov: 0.0001
+      fov_degree: 360.0
+      det_range: 100.0
+      extrinsic_est_en: false
+      extrinsic_T:
+      - -0.011
+      - -0.02329
+      - 0.04412
+      extrinsic_R:
+      - 1.0
+      - 0.0
+      - 0.0
+      - 0.0
+      - 1.0
+      - 0.0
+      - 0.0
+      - 0.0
+      - 1.0
+    quality:
+      min_effective_points: 20
+    publish:
+      path_en: false
+      effect_map_en: false
+      map_en: false
+      scan_publish_en: true
+      dense_publish_en: false
+      scan_bodyframe_pub_en: true
+    pcd_save:
+      pcd_save_en: false
+      interval: -1

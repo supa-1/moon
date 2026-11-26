@@ -1,0 +1,52 @@
+{
+  "camera_y_offset_mm": 45.0,
+  "camera_z_offset_mm": 40.0,
+  "protocol_confirmed": 1,
+  "control_mode": "ARM_CONTROL_ORIGINAL",
+  "encoder_format": "ARM_ENCODER_SIGNED56",
+  "encoder_offset": 1,
+  "stop_opcode": 129,
+  "can_buses": [
+    2,
+    1,
+    1,
+    1
+  ],
+  "can_ids": [
+    321,
+    321,
+    322,
+    323
+  ],
+  "counts_per_degree": [
+    3600.0,
+    3600.0,
+    3600.0,
+    1000.0
+  ],
+  "directions": [
+    1,
+    -1,
+    1,
+    1
+  ],
+  "joint_min_deg": [
+    -60.0,
+    -10.0,
+    -140.0,
+    -30.0
+  ],
+  "joint_max_deg": [
+    60.0,
+    115.0,
+    20.0,
+    100.0
+  ],
+  "max_speed_deg_s": 5.0,
+  "max_increment_deg": 0.5,
+  "arrival_tolerance_deg": 0.25,
+  "heartbeat_timeout_ms": 1500,
+  "encoder_timeout_ms": 250,
+  "arrival_timeout_ms": 5000,
+  "encoder_query_interval_ms": 100
+}

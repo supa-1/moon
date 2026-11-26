@@ -1,0 +1,15 @@
+{
+  "default_for": "RGB Rubik cube",
+  "confirmed_by_user": "2026-11-17",
+  "source": "rubik_solved_rgb_best.pt",
+  "sha256": "2bdd9fbf64c182504a51515265ff6a9b7e4fc764203688830e150d58945997e6",
+  "classes": {
+    "0": "rubik_cube"
+  },
+  "confidence": 0.7,
+  "image_size": [
+    1920,
+    1080
+  ],
+  "input": "OAK CAM_A color, no grayscale conversion"
+}
