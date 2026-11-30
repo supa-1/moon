@@ -70,6 +70,7 @@ C 板身份握手与 REARM → 按 J2、J3、J4、J1 初始化 → 默认等待 
 | `navigation/navigation_stack/navigation/src/navi_intent_ros/` | ROS 包。内部的 `navi_intent_core/` 是探索与规划算法，`navi_intent_ros/` 是节点和 ROS 接口 |
 | `navigation/motion_controller/` | BPX 运动后端及默认速度配置。整合入口加载后端类 |
 | `navigation/fastlio_workspace_src/`、`navigation/livox_workspace_src/` | 传感器工作空间源码，供维护与重建 |
+| `navigation/livox_sdk2/` | 真机备份中的 Livox SDK2 源码，提供 MID-360 驱动所需的头文件和共享库 |
 | `firmware_a6/` | 当前 A6 HEX、构建记录及 `hold_source/` 固件源码。主机期望身份为 `BPX_A6_DIRECTION_20261117`，模式 `MANUAL_A6_HOLD`，参数指纹 `4e2ea9314c3ffff8` |
 | `arm/`、`sdk_source/` | 机械臂诊断和旧协议组件、BPX SDK 1.0.10 源码归档 |
 | `tests/`、`navigation/navigation_stack/tests/` | 整合层与运动接口离线测试。规划算法测试位于导航工作空间的 `navigation/tests/` |
@@ -100,8 +101,42 @@ mkdir -p models arm/jetson/arm_vision/models
 整套目录复制到 Jetson 后继续使用 ROS 2 Humble、`~/ws_livox/install/local_setup.bash`、`~/ws_fastlio/install/local_setup.bash` 和原有 BPX Python 环境。Shell 入口使用配置指定的解释器，默认是 `/home/nvidia/miniconda3/envs/bpx/bin/python`。运动侧依赖已安装的 BPX SDK 1.0.10，视觉侧还需 DepthAI 2.x、OpenCV、PyTorch 与 Ultralytics。ROS 工作空间使用系统 Python 和 `colcon`，需要在未激活 Conda 的 shell 中启动。首次运行两条主流程时，会先构建缺少的本地导航工作空间。也可单独运行 `bash navigation/navigation_stack/navigation/build.sh`，该命令只构建。
 
 - `bash run.sh can-check` 连接 C 板读取身份、状态和 CAN 诊断，无位置指令。
-- `camera_view.py` 和 `diagnose_vision.py` 是不驱动机器人的视觉诊断；`dog_shutdown.py` 会实际发送停车和趴下请求，是退出兜底入口。姿态读取工具 `read_arm_pose.py` 走独立的诊断协议。
+- `camera_view.py` 和 `diagnose_vision.py` 是不驱动机器人的视觉诊断。`dog_shutdown.py` 会实际发送停车和趴下请求，是退出兜底入口。
+- `read_arm_pose.py` 适用于提供 `READ_ENCODERS` 的旧机械臂固件，并依赖其配套的串口和轴配置。当前 `MANUAL_A6_HOLD` 固件只提供 A6 初始化、收纳及状态诊断，当前配置也没有旧脚本要求的字段。使用当前 A6 固件时，可通过 `bash run.sh can-check` 核查板端身份与 CAN 状态。
 - 运动记录与 `relay.log` 位于 `~/.ros/navi_motion/`，导航调试输出默认位于 `~/.ros/navi_debug/`，测距诊断位于项目的 `logs/`。传感器子进程的启动输出可在启动终端查看。
+
+### 重建 MID-360 与 FAST-LIO 工作空间
+
+真机备份 `final` 中的 `ws_livox/src`、`ws_fastlio/src` 和 `bpx最终整合版/firmware_a6/hold_source` 与本项目的对应运行源码一致。Livox SDK2 来自备份的 `livox_deps/Livox-SDK2`，上游提交为 [`08f523c`](https://github.com/Livox-SDK/Livox-SDK2/commit/08f523c930b2f0ba1e98a6afaa8d7476bf479908)。
+
+下面用于缺少传感器环境的 Jetson。已有可用的 `~/ws_livox` 和 `~/ws_fastlio` 时，可以直接保留。准备 ROS 2 Humble、系统 `colcon`、CMake、C/C++ 编译器，以及两个 ROS 包清单要求的依赖后，从未激活 Conda 的终端执行。SDK 安装到 `/usr/local`，两套 ROS 包分别安装到启动脚本默认读取的工作空间。
+
+```bash
+moon_root="$HOME/moon"
+cmake -S "$moon_root/navigation/livox_sdk2" \
+  -B "$moon_root/.generated/livox_sdk2" \
+  -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr/local
+cmake --build "$moon_root/.generated/livox_sdk2" --parallel 2
+sudo cmake --install "$moon_root/.generated/livox_sdk2"
+sudo ldconfig
+
+source /opt/ros/humble/setup.bash
+mkdir -p "$HOME/ws_livox" "$HOME/ws_fastlio"
+cd "$HOME/ws_livox"
+colcon build --base-paths "$moon_root/navigation/livox_workspace_src" \
+  --packages-select livox_ros_driver2 \
+  --cmake-args -DROS_EDITION=ROS2 -DDISTRO_ROS=humble -DBUILD_TESTING=OFF
+source "$HOME/ws_livox/install/local_setup.bash"
+
+cd "$HOME/ws_fastlio"
+colcon build --base-paths "$moon_root/navigation/fastlio_workspace_src" \
+  --packages-select fast_lio --cmake-args -DCMAKE_BUILD_TYPE=Release
+source "$HOME/ws_fastlio/install/local_setup.bash"
+ros2 pkg prefix livox_ros_driver2
+ros2 pkg prefix fast_lio
+```
+
+驱动启动时读取其 ROS 安装包里的 `MID360_config.json`。真机备份配置的 Jetson 雷达网口地址为 `192.168.10.150`，MID-360 地址为 `192.168.10.152`。换设备或网段时，在构建前按实际地址更新 `navigation/livox_workspace_src/livox_ros_driver2/config/MID360_config.json`。末尾两个 `ros2 pkg prefix` 命令只核查 ROS 包能否找到。
 
 ## 整理范围与验证
 
