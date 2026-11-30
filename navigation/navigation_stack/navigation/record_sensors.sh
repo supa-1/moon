@@ -3,8 +3,10 @@
 set -eo pipefail
 NAVI_RECORD_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 source "$NAVI_RECORD_ROOT/env.sh" underlays
-if [[ -f "$HOME/ws_livox/install/local_setup.bash" ]]; then
-  source "$HOME/ws_livox/install/local_setup.bash"
+source "$NAVI_RECORD_ROOT/sensor_workspaces.sh"
+NAVI_LIVOX_SETUP="$(navi_sensor_setup_path ws_livox)"
+if [[ -f "$NAVI_LIVOX_SETUP" ]]; then
+  source "$NAVI_LIVOX_SETUP"
 fi
 NAVI_RECORD_PARENT="${NAVI_RECORD_DIRECTORY:-$HOME/.ros/navi_sensor_bags}"
 mkdir -p "$NAVI_RECORD_PARENT"

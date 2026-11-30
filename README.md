@@ -98,7 +98,7 @@ mkdir -p models arm/jetson/arm_vision/models
 
 魔方导航和独立行走的 `check` 会校验 RGB 权重。放好权重后先运行 `bash run_cube_navigation.sh check`。
 
-整套目录复制到 Jetson 后继续使用 ROS 2 Humble、`~/ws_livox/install/local_setup.bash`、`~/ws_fastlio/install/local_setup.bash` 和原有 BPX Python 环境。Shell 入口使用配置指定的解释器，默认是 `/home/nvidia/miniconda3/envs/bpx/bin/python`。运动侧依赖已安装的 BPX SDK 1.0.10，视觉侧还需 DepthAI 2.x、OpenCV、PyTorch 与 Ultralytics。ROS 工作空间使用系统 Python 和 `colcon`，需要在未激活 Conda 的 shell 中启动。首次运行两条主流程时，会先构建缺少的本地导航工作空间。也可单独运行 `bash navigation/navigation_stack/navigation/build.sh`，该命令只构建。
+Jetson 继续使用系统 ROS 2 Humble 和原有 BPX Python 环境。Shell 入口的默认解释器为当前用户的 `~/miniconda3/envs/bpx/bin/python`，可在对应配置文件中修改。运动侧依赖已安装的 BPX SDK 1.0.10，视觉侧还需 DepthAI 2.x、OpenCV、PyTorch 与 Ultralytics。ROS 工作空间使用系统 Python 和 `colcon`，需要在未激活 Conda 的 shell 中启动。首次运行两条主流程时，会先构建缺少的本地导航工作空间。也可单独运行 `bash navigation/navigation_stack/navigation/build.sh`，该命令只构建。
 
 - `bash run.sh can-check` 连接 C 板读取身份、状态和 CAN 诊断，无位置指令。
 - `camera_view.py` 和 `diagnose_vision.py` 是不驱动机器人的视觉诊断。`dog_shutdown.py` 会实际发送停车和趴下请求，是退出兜底入口。
@@ -109,31 +109,40 @@ mkdir -p models arm/jetson/arm_vision/models
 
 真机备份 `final` 中的 `ws_livox/src`、`ws_fastlio/src` 和 `bpx最终整合版/firmware_a6/hold_source` 与本项目的对应运行源码一致。Livox SDK2 来自备份的 `livox_deps/Livox-SDK2`，上游提交为 [`08f523c`](https://github.com/Livox-SDK/Livox-SDK2/commit/08f523c930b2f0ba1e98a6afaa8d7476bf479908)。
 
-下面用于缺少传感器环境的 Jetson。已有可用的 `~/ws_livox` 和 `~/ws_fastlio` 时，可以直接保留。准备 ROS 2 Humble、系统 `colcon`、CMake、C/C++ 编译器，以及两个 ROS 包清单要求的依赖后，从未激活 Conda 的终端执行。SDK 安装到 `/usr/local`，两套 ROS 包分别安装到启动脚本默认读取的工作空间。
+启动脚本优先使用 `moon/.generated/` 下的两套工作空间。如果项目内两套均未构建，则兼容原有的 `~/ws_livox` 和 `~/ws_fastlio`。项目内构建需要完成两套工作空间，以保证 FAST-LIO 和 Livox 驱动使用同一套消息包。
+
+准备 ROS 2 Humble、系统 `colcon`、CMake、C/C++ 编译器和两个 ROS 包清单要求的依赖后，在未激活 Conda 的终端进入 `moon` 根目录执行以下命令。SDK 安装和 ROS 构建产物均位于 `.generated/` 下。迁移到新目录或机器时，在新检出目录重建这些产物。
 
 ```bash
-moon_root="$HOME/moon"
+(
+set -e
+moon_root="$(pwd -P)"
+generated="$moon_root/.generated"
+sdk_prefix="$generated/livox_sdk2/install"
 cmake -S "$moon_root/navigation/livox_sdk2" \
-  -B "$moon_root/.generated/livox_sdk2" \
-  -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr/local
-cmake --build "$moon_root/.generated/livox_sdk2" --parallel 2
-sudo cmake --install "$moon_root/.generated/livox_sdk2"
-sudo ldconfig
+  -B "$generated/livox_sdk2/build" \
+  -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$sdk_prefix"
+cmake --build "$generated/livox_sdk2/build" --parallel 2
+cmake --install "$generated/livox_sdk2/build"
 
 source /opt/ros/humble/setup.bash
-mkdir -p "$HOME/ws_livox" "$HOME/ws_fastlio"
-cd "$HOME/ws_livox"
+export LD_LIBRARY_PATH="$sdk_prefix/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+mkdir -p "$generated/ws_livox" "$generated/ws_fastlio"
+cd "$generated/ws_livox"
 colcon build --base-paths "$moon_root/navigation/livox_workspace_src" \
   --packages-select livox_ros_driver2 \
-  --cmake-args -DROS_EDITION=ROS2 -DDISTRO_ROS=humble -DBUILD_TESTING=OFF
-source "$HOME/ws_livox/install/local_setup.bash"
+  --cmake-args -DROS_EDITION=ROS2 -DDISTRO_ROS=humble -DBUILD_TESTING=OFF \
+  -DLIVOX_LIDAR_SDK_INCLUDE_DIR="$sdk_prefix/include" \
+  -DLIVOX_LIDAR_SDK_LIBRARY="$sdk_prefix/lib/liblivox_lidar_sdk_shared.so"
+source "$generated/ws_livox/install/local_setup.bash"
 
-cd "$HOME/ws_fastlio"
+cd "$generated/ws_fastlio"
 colcon build --base-paths "$moon_root/navigation/fastlio_workspace_src" \
   --packages-select fast_lio --cmake-args -DCMAKE_BUILD_TYPE=Release
-source "$HOME/ws_fastlio/install/local_setup.bash"
+source "$generated/ws_fastlio/install/local_setup.bash"
 ros2 pkg prefix livox_ros_driver2
 ros2 pkg prefix fast_lio
+)
 ```
 
 驱动启动时读取其 ROS 安装包里的 `MID360_config.json`。真机备份配置的 Jetson 雷达网口地址为 `192.168.10.150`，MID-360 地址为 `192.168.10.152`。换设备或网段时，在构建前按实际地址更新 `navigation/livox_workspace_src/livox_ros_driver2/config/MID360_config.json`。末尾两个 `ros2 pkg prefix` 命令只核查 ROS 包能否找到。

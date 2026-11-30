@@ -1,5 +1,9 @@
 import importlib.util
+import os
 import pathlib
+import shutil
+import subprocess
+import tempfile
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -12,6 +16,67 @@ def load(name):
 Readiness = load('wait_localization').Readiness
 Observation = load('health_watch').Observation
 navigation_args = load('stack_runner').navigation_args
+
+
+class SensorWorkspaceTests(unittest.TestCase):
+    def setUp(self):
+        bash = shutil.which('bash')
+        if os.name == 'nt':
+            git = shutil.which('git')
+            bash = pathlib.Path(git).parents[1]/'bin/bash.exe' if git else None
+        if not bash or not pathlib.Path(bash).is_file():
+            self.skipTest('A local Bash interpreter is required')
+        self.bash = str(bash)
+        temporary = tempfile.TemporaryDirectory(prefix='moon sensor ')
+        self.addCleanup(temporary.cleanup)
+        self.project = pathlib.Path(temporary.name)/'different checkout'
+        self.home = pathlib.Path(temporary.name)/'different user'
+        folder = self.project/'navigation/navigation_stack/navigation'
+        folder.mkdir(parents=True)
+        self.helper = folder/'sensor_workspaces.sh'
+        shutil.copyfile(ROOT/'navigation'/self.helper.name, self.helper)
+
+    def create(self, relative, project=True):
+        target = (self.project if project else self.home)/relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.touch()
+
+    def resolve(self, workspace):
+        result = subprocess.run(
+            [self.bash, '-c', 'source "$1" && navi_sensor_setup_path "$2" && printf "%s\\n" "$LD_LIBRARY_PATH"',
+             'moon-test', self.helper.as_posix(), workspace],
+            cwd=self.home, env={**os.environ, 'HOME': self.home.as_posix(), 'LD_LIBRARY_PATH': '/existing'},
+            check=True, capture_output=True, text=True,
+        )
+        return result.stdout.splitlines()
+
+    def test_local_install_takes_priority_and_loads_bundled_sdk(self):
+        self.create('ws_livox/install/local_setup.bash', project=False)
+        self.create('.generated/ws_livox/install/local_setup.bash')
+        self.create('.generated/livox_sdk2/install/lib/liblivox_lidar_sdk_shared.so')
+        setup, library_path = self.resolve('ws_livox')
+        self.assertTrue(setup.endswith('/different checkout/.generated/ws_livox/install/local_setup.bash'))
+        self.assertTrue(library_path.endswith('/different checkout/.generated/livox_sdk2/install/lib:/existing'))
+
+    def test_existing_home_install_remains_usable(self):
+        self.create('ws_livox/install/local_setup.bash', project=False)
+        self.create('ws_fastlio/install/local_setup.bash', project=False)
+        self.create('.generated/livox_sdk2/install/lib/liblivox_lidar_sdk_shared.so')
+        setup, library_path = self.resolve('ws_fastlio')
+        self.assertTrue(setup.endswith('/different user/ws_fastlio/install/local_setup.bash'))
+        self.assertEqual(library_path, '/existing')
+
+    def test_missing_install_resolves_to_project_build_location(self):
+        self.home.mkdir()
+        setup, library_path = self.resolve('ws_fastlio')
+        self.assertTrue(setup.endswith('/different checkout/.generated/ws_fastlio/install/local_setup.bash'))
+        self.assertEqual(library_path, '/existing')
+
+    def test_partial_local_install_does_not_mix_with_home_workspace(self):
+        self.create('ws_fastlio/install/local_setup.bash', project=False)
+        self.create('.generated/ws_livox/install/local_setup.bash')
+        setup, _ = self.resolve('ws_fastlio')
+        self.assertTrue(setup.endswith('/different checkout/.generated/ws_fastlio/install/local_setup.bash'))
 
 def frame(n, **kw):
     value = dict(schema='fastlio-quality-v1', localization_session_id='epoch-a', session_started_s=90.,

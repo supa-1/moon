@@ -1,9 +1,11 @@
 # -*- coding: utf-8 -*-
 """无视觉总程序唯一参数文件。ARM等待从C板DONE之后开始计时。"""
+from os.path import expanduser
+
 MODE = "arm_navigation"
-PATHS = {'python': '/home/nvidia/miniconda3/envs/bpx/bin/python',
+PATHS = {'python': expanduser('~/miniconda3/envs/bpx/bin/python'),
  'robot_backend': 'navigation/motion_controller',
- 'sdk_root': '/home/nvidia/lidar_step_control/vendor/bpx_sdk_open'}
+ 'sdk_root': expanduser('~/lidar_step_control/vendor/bpx_sdk_open')}
 
 ARM = {'port': '',
  'baudrate': 115200,

@@ -1,8 +1,10 @@
 """导航中持续识别魔方：视觉及靠近参数；导航参数仍在robot_config.py。"""
+from os.path import expanduser
+
 MODE = 'cube_walk'
 CUBE_WALK_TEST = True
 NAVIGATION_SCAN = True
-PYTHON = '/home/nvidia/miniconda3/envs/bpx/bin/python'
+PYTHON = expanduser('~/miniconda3/envs/bpx/bin/python')
 MODEL = 'models/rubik_cube_rgb.pt'
 MODEL_SHA256 = '2bdd9fbf64c182504a51515265ff6a9b7e4fc764203688830e150d58945997e6'
 ROBOT = {'ip': '10.21.20.1', 'command_rate_hz': 50, 'connect_timeout_s': 30.,

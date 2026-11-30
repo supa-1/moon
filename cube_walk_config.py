@@ -1,7 +1,9 @@
 """仅机械狗+RGB魔方行走测试的唯一参数文件；不用于机械臂或导航。"""
+from os.path import expanduser
+
 MODE = 'cube_walk'
 CUBE_WALK_TEST = True
-PYTHON = '/home/nvidia/miniconda3/envs/bpx/bin/python'
+PYTHON = expanduser('~/miniconda3/envs/bpx/bin/python')
 MODEL = 'models/rubik_cube_rgb.pt'
 MODEL_SHA256 = '2bdd9fbf64c182504a51515265ff6a9b7e4fc764203688830e150d58945997e6'
 ROBOT = {'ip': '10.21.20.1', 'command_rate_hz': 50, 'connect_timeout_s': 30.,

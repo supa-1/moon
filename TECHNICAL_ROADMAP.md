@@ -72,7 +72,7 @@ Jetson 上，传感器、规划节点和 ROS 中继使用系统 Python。运动�
 | 魔方模型、测距与靠近参数 | `cube_navigation_config.py`、`cube_walk_config.py` 和 `cube_vision_config.py` 按入口加载，RGB 权重由部署环境提供，路径为 `models/rubik_cube_rgb.pt` |
 | 机械臂与退出参数 | `robot_config.py` 配置串口、等待时间、姿态确认及退出超时，A6 固件的身份和参数指纹需要匹配 |
 
-Jetson 部署使用 ROS 2 Humble、Livox 与 FAST-LIO 已安装工作空间、BPX SDK 1.0.10，以及视觉所需的 DepthAI 2.x、OpenCV、PyTorch 和 Ultralytics。导航工作空间用系统 Python 和 `colcon` 构建，两个集成入口可在缺少本地构建产物时触发构建。三个使用 OAK 的入口应分别运行，以独占相机设备。 [部署说明](README.md#jetson-环境与诊断) · [主配置](robot_config.py) · [魔方导航配置](cube_navigation_config.py)
+Jetson 部署使用 ROS 2 Humble、Livox 与 FAST-LIO 工作空间、BPX SDK 1.0.10，以及视觉所需的 DepthAI 2.x、OpenCV、PyTorch 和 Ultralytics。传感器工作空间优先从项目内 `.generated/` 加载，也可使用原 Jetson 上位于用户家目录的两套工作空间。导航工作空间用系统 Python 和 `colcon` 构建，两个集成入口可在缺少本地构建产物时触发构建。三个使用 OAK 的入口应分别运行，以独占相机设备。 [部署说明](README.md#jetson-环境与诊断) · [主配置](robot_config.py) · [魔方导航配置](cube_navigation_config.py)
 
 ## 验证路径与当前边界
 
