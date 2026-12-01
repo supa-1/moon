@@ -2,6 +2,28 @@
 
 本文件适用于 `moon` 仓库。这里是 BPX 机械狗、STM32 C 板机械臂、MID-360 和 OAK RGB-D 相机的 Jetson 部署项目。日常在本目录修改，早期整合目录用于查阅历史。部署环境、启动命令和数据流见 [README.md](README.md)。
 
+## 连接 Jetson 与 BPX 机械狗
+
+1. **Windows → Jetson SSH**。在 Jetson 本机运行 `ip -br -4 addr`，读出 `wlP1p1s0` 当前的 Wi-Fi 地址，或取 Windows 可访问的 `tailscale0` 地址。在 Windows PowerShell 执行下面的命令并输入实际 IP。Wi-Fi 地址可能随网络或租约变化。已有主机密钥记录时沿用，初次遇到新主机密钥时先在 Jetson 上核对指纹。密码在 SSH 提示处输入，凭据不得写入仓库、脚本或日志。
+
+   ```powershell
+   $jetsonIp = Read-Host 'Jetson IP'
+   ssh "nvidia@$jetsonIp"
+   ```
+
+2. **登录后进入主目录**。用 `hostname` 核对主机为 `nvidia-desktop`，用 `cd "$HOME/moon"` 进入项目。真机主目录为 `/home/nvidia/moon`。
+3. **Jetson → 机械狗有线连接**。默认机械狗地址是 `10.21.20.1`，以 `robot_config.py` 的 `MOTION['ROBOT_IP']` 为准。当前接线由机械狗经网线、USB 网卡和扩展坞连接到 Jetson。已验证的网卡名为 `enx9c69d3ca83ae`，其 Jetson 端地址是 `10.21.20.58/24`。更换 USB 网卡后根据链路和路由重新确认接口。`eno1` 是 MID-360 的独立网口，Jetson 雷达地址为 `192.168.10.150/24`。
+
+   ```bash
+   ip -br link
+   ip -br -4 addr
+   ip route get 10.21.20.1
+   ```
+
+   当前接线下，机械狗路由应显示 `dev enx9c69d3ca83ae src 10.21.20.58`。Windows 若访问这个有线地址时在 SSH 握手前收到 HTTP 403，应检查 Windows 是否把该网段交给了代理或虚拟网卡，并改用可直接访问的 Jetson Wi-Fi 或 Tailscale 地址。
+
+4. **核查范围**。在获得真机连接授权后，SSH 和上述网络检查可用于核对链路。需要读取本体状态时，在 Jetson 的 BPX Python 环境（默认 `~/miniconda3/envs/bpx/bin/python`）中用 `mission.sdk110.load_sdk()` 校验已安装的 SDK 1.0.10，再使用 SDK 的 `RequestRobotState`。`run_motion_only.sh --observe-only` 只观察 ROS 导航意图，不连接机械狗。执行 `--execute`、起立、行走、趴下或机械臂动作须取得相应授权。仅做连接核查时，避免运行 `run.sh` 的默认真机流程。
+
 ## 代码入口与职责
 
 | 改动范围 | 先看这些文件 |
