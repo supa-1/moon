@@ -16,6 +16,7 @@ import numpy as np
 
 from .frontier import extract_frontier_clusters
 from .branch_memory import choose_branch
+from .junction_observer import JunctionObserver
 from .entry_gate import EntryGate
 from .arrival_region import choose_arrival_region
 from .entrance_departure import shortest_path_departure_flags, REAR_DEPARTURE
@@ -242,6 +243,7 @@ class ContinuousExplorer:
         self._sensor_clock_resets = 0
         self._last_refresh = -math.inf
         self._ledger = []
+        self._junction_observer = JunctionObserver()
         self._selected_id = None
         self._branch_commitment = None
         self._branch_switch = None
@@ -380,6 +382,8 @@ class ContinuousExplorer:
                 # including pauses during which no scans reached the owner.
                 self._tick(self._last_sensor_stamp)
             self.control_active = active
+            if not active:
+                self._junction_observer.pause()
             # A brief output watchdog pause is not a new mission or a failed
             # recovery cycle. Keep its target/debt; _tick freezes deadlines.
             # Actual displacement still invalidates geometry in _remember_pose.
@@ -558,6 +562,8 @@ class ContinuousExplorer:
             entry_goal_xy=self._entry_goal_xy,
             entry_block_reason=self._entry_block_reason,
             input_diagnostics=dict(self._input_diagnostics),
+            junction_passages=self._junction_observer.passages,
+            last_junction_exit_bearings_deg=self._junction_observer.last_exits,
             route_coverage_radius_m=self.continuous_config.route_coverage_radius_m,
             coverage_scope=('configured_course_terminals' if self._course
                             else 'observed_frontiers_and_unvisited_reachable_routes'),
@@ -4597,6 +4603,8 @@ class ContinuousExplorer:
             raise ValueError('continuous pose must be finite')
         self._tick(scan.stamp_s)
         self._remember_pose(pose)
+        if self.control_active:
+            self._junction_observer.observe(scan, pose)
         # Base duration logic sees a strictly increasing internal clock. Sensor
         # epoch changes cannot prolong reverse or skip scan integration.
         logical_scan = replace(scan, stamp_s=self._time)
