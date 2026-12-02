@@ -100,6 +100,14 @@ mkdir -p models arm/jetson/arm_vision/models
 
 Jetson 继续使用系统 ROS 2 Humble 和原有 BPX Python 环境。Shell 入口的默认解释器为当前用户的 `~/miniconda3/envs/bpx/bin/python`，可在对应配置文件中修改。运动侧依赖已安装的 BPX SDK 1.0.10，视觉侧还需 DepthAI 2.x、OpenCV、PyTorch 与 Ultralytics。ROS 工作空间使用系统 Python 和 `colcon`，需要在未激活 Conda 的 shell 中启动。首次运行两条主流程时，会先构建缺少的本地导航工作空间。也可单独运行 `bash navigation/navigation_stack/navigation/build.sh`，该命令只构建。
 
+Moon 的雷达、FAST-LIO、定位检查、规划、ROS 运动中继和 RViz 入口默认使用 Cyclone DDS。Jetson 需有 ROS 2 Humble 的 `ros-humble-rmw-cyclonedds-cpp` 包。使用项目入口时无需为每个终端单独设置 `RMW_IMPLEMENTATION`。在 Jetson 图形桌面从项目根目录打开 RViz：
+
+```bash
+bash navigation/navigation_stack/run_rviz.sh
+```
+
+手动使用 `ros2` 诊断命令前，先执行 `source navigation/navigation_stack/navigation/env.sh underlays`。做中间件对照时，在所有相关进程启动前显式设置同一个 `RMW_IMPLEMENTATION`。实验结果见 [Jetson 静止导航验证基线](AGENTS.md#jetson-静止导航验证基线)。
+
 - `bash run.sh can-check` 连接 C 板读取身份、状态和 CAN 诊断，无位置指令。
 - `camera_view.py` 和 `diagnose_vision.py` 是不驱动机器人的视觉诊断。`dog_shutdown.py` 会实际发送停车和趴下请求，是退出兜底入口。
 - `read_arm_pose.py` 适用于提供 `READ_ENCODERS` 的旧机械臂固件，并依赖其配套的串口和轴配置。当前 `MANUAL_A6_HOLD` 固件只提供 A6 初始化、收纳及状态诊断，当前配置也没有旧脚本要求的字段。使用当前 A6 固件时，可通过 `bash run.sh can-check` 核查板端身份与 CAN 状态。

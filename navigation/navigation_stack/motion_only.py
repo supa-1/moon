@@ -135,8 +135,9 @@ def drain_socket(sock, gate, *, discard=False, feedback=None, session=None):
 
 
 def start_relay(backend, session, intent_port, status_port, log_directory):
-    script = 'source /opt/ros/humble/setup.bash && exec /usr/bin/python3 -s -B "$@"'
+    script = 'source "$1" underlays && shift && exec /usr/bin/python3 -s -B "$@"'
     command = ['/bin/bash', '--noprofile', '--norc', '-c', script, 'motion-relay',
+               str(ROOT / 'navigation/env.sh'),
                str(ROOT / 'motion_relay.py'), '--session', session,
                '--intent-port', str(intent_port), '--status-port', str(status_port)]
     if getattr(backend, 'feedback_odometry', 'sdk') == 'fastlio':

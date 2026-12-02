@@ -18,12 +18,68 @@ Observation = load('health_watch').Observation
 navigation_args = load('stack_runner').navigation_args
 
 
+def bash_for_tests():
+    if os.name == 'nt':
+        git = shutil.which('git')
+        return pathlib.Path(git).parents[1]/'bin/bash.exe' if git else None
+    return shutil.which('bash')
+
+
+class RosEnvironmentTests(unittest.TestCase):
+    def run_bash(self, args, middleware=None, *, rviz=False):
+        bash = bash_for_tests()
+        if not bash or not pathlib.Path(bash).is_file():
+            self.skipTest('A local Bash interpreter is required')
+        env = dict(os.environ)
+        for name in ('RMW_IMPLEMENTATION', 'CONDA_PREFIX', 'VIRTUAL_ENV'):
+            env.pop(name, None)
+        if middleware is not None:
+            env['RMW_IMPLEMENTATION'] = middleware
+        with tempfile.TemporaryDirectory(prefix='moon ros ') as temporary:
+            root = pathlib.Path(temporary)
+            nav = root/'navigation_stack/navigation'
+            nav.mkdir(parents=True)
+            setup = root/'setup.bash'
+            setup.write_text('export PATH="$PWD/bin:$PATH"\n', encoding='utf-8', newline='\n')
+            shell_env = (ROOT/'navigation/env.sh').read_text(encoding='utf-8')
+            shell_env = shell_env.replace('/opt/ros/humble/setup.bash', f'"{setup.as_posix()}"')
+            shell_env = shell_env.replace('command -v python3', 'command -v bash')
+            shell_env = shell_env.replace('/usr/bin/python3', '/usr/bin/bash')
+            (nav/'env.sh').write_text(shell_env, encoding='utf-8', newline='\n')
+            if rviz:
+                shutil.copyfile(ROOT/'run_rviz.sh', nav.parent/'run_rviz.sh')
+                (root/'bin').mkdir()
+                rviz_stub = root/'bin/rviz2'
+                rviz_stub.write_text('#!/usr/bin/env bash\nprintf "%s\\n" "$RMW_IMPLEMENTATION" "$@"\n',
+                                     encoding='utf-8', newline='\n')
+                rviz_stub.chmod(0o755)
+                cfg = root/'fastlio_workspace_src/FAST_LIO_ROS2/rviz/fastlio.rviz'
+                cfg.parent.mkdir(parents=True)
+                cfg.touch()
+            result = subprocess.run([str(bash), *args], cwd=root, env=env,
+                                    capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr or result.stdout)
+            return result.stdout.splitlines()
+
+    def test_ros_environment_defaults_to_cyclone_dds(self):
+        output = self.run_bash(['-c', 'source navigation_stack/navigation/env.sh underlays && printenv RMW_IMPLEMENTATION'])
+        self.assertEqual(output, ['rmw_cyclonedds_cpp'])
+
+    def test_ros_environment_preserves_an_explicit_override(self):
+        output = self.run_bash(['-c', 'source navigation_stack/navigation/env.sh underlays && printenv RMW_IMPLEMENTATION'],
+                               middleware='rmw_fastrtps_cpp')
+        self.assertEqual(output, ['rmw_fastrtps_cpp'])
+
+    def test_rviz_uses_the_project_environment_and_bundled_configuration(self):
+        middleware, flag, path = self.run_bash(['navigation_stack/run_rviz.sh'], rviz=True)
+        self.assertEqual(middleware, 'rmw_cyclonedds_cpp')
+        self.assertEqual(flag, '-d')
+        self.assertTrue(path.endswith('/fastlio_workspace_src/FAST_LIO_ROS2/rviz/fastlio.rviz'))
+
+
 class SensorWorkspaceTests(unittest.TestCase):
     def setUp(self):
-        bash = shutil.which('bash')
-        if os.name == 'nt':
-            git = shutil.which('git')
-            bash = pathlib.Path(git).parents[1]/'bin/bash.exe' if git else None
+        bash = bash_for_tests()
         if not bash or not pathlib.Path(bash).is_file():
             self.skipTest('A local Bash interpreter is required')
         self.bash = str(bash)

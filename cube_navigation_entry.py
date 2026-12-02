@@ -36,11 +36,16 @@ def stop_child(child,timeout):
         except subprocess.TimeoutExpired:pass
 
 
+def effective_rmw_implementation(settings):
+    return os.environ.get('RMW_IMPLEMENTATION') or settings.NAVIGATION_RUNTIME['rmw_implementation']
+
+
 def run(settings):
     from mission.launcher import clean_env
     nav=master();stack=ROOT/'navigation/navigation_stack'
     env=clean_env()
-    env.update(RMW_IMPLEMENTATION=settings.NAVIGATION_RUNTIME['rmw_implementation'],
+    middleware=effective_rmw_implementation(settings)
+    env.update(RMW_IMPLEMENTATION=middleware,
                NAVI_RUNTIME_BUDGET_FILE=str(stack/'profiles/runtime_budget.json'),
                NAVI_FASTLIO_CONFIG=str(stack/'navigation/config/fastlio_hallway.yaml'))
     env.pop('NAVI_PARAMS_FILE',None)
@@ -58,7 +63,7 @@ def run(settings):
                 '--feedback-odometry',nav.STARTUP['feedback_odometry'],
                 '--stand-ready-file',str(ready),'--shutdown-result-file',str(seated),
                 '--cube-config',str(PROFILE)],cwd=ROOT,
-                env=dict(os.environ,RMW_IMPLEMENTATION=settings.NAVIGATION_RUNTIME['rmw_implementation']),start_new_session=True)
+                env=dict(os.environ,RMW_IMPLEMENTATION=middleware),start_new_session=True)
             deadline=time.monotonic()+settings.LAUNCH['ready_timeout_s']
             while not ready.is_file():
                 if motion.poll() is not None:raise RuntimeError('相机/起立主控退出: '+str(motion.returncode))
@@ -105,7 +110,7 @@ def main(argv=None):
             scan_timeout_s=None,stop_distance_m=settings.APPROACH['stop_distance_m'],
             pulse_s=settings.APPROACH['pulse_s'],center_tolerance=settings.RANGING['center_tolerance_fraction'],
             navigation_mode=master().NAVIGATION['mode'],navigation_base='jetson_navigation_all_source_20261112_224400',
-            rmw_implementation=settings.NAVIGATION_RUNTIME['rmw_implementation'],
+            rmw_implementation=effective_rmw_implementation(settings),
             navigation_profile=str(ROOT/'navigation/navigation_stack/profiles/continuous_explore.yaml'),
             additional_sensor_startup_gate=False,arm_connected=False,hardware_connected=False),ensure_ascii=False,indent=2))
         return 0
