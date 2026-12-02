@@ -24,6 +24,12 @@
 
 4. **核查范围**。在获得真机连接授权后，SSH 和上述网络检查可用于核对链路。需要读取本体状态时，在 Jetson 的 BPX Python 环境（默认 `~/miniconda3/envs/bpx/bin/python`）中用 `mission.sdk110.load_sdk()` 校验已安装的 SDK 1.0.10，再使用 SDK 的 `RequestRobotState`。`run_motion_only.sh --observe-only` 只观察 ROS 导航意图，不连接机械狗。执行 `--execute`、起立、行走、趴下或机械臂动作须取得相应授权。仅做连接核查时，避免运行 `run.sh` 的默认真机流程。
 
+## Jetson 静止导航验证基线
+
+- 在这台 Jetson 的 ROS 2 Humble 环境验证 MID-360、FAST-LIO 和导航规划时，统一使用 Cyclone DDS。分别开终端时，在启动雷达、FAST-LIO、定位检查、规划器和 RViz 的每个终端先执行 `export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp`。雷达启动并开始发布点云与 IMU 后，再启动 FAST-LIO。定位检查通过后启动规划器和 RViz。进程级设置足以复用该基线。
+- **2026-12-02 真机静止对照**。Fast DDS 与 Cyclone DDS 各交替启动 12 次。每次都先确认连续 5 帧点云有新鲜 IMU 覆盖。Cyclone DDS 通过 12/12，Fast DDS 通过 4/12，其余 8 次均由 `missing_imu_group` 触发 `restart_required`。Cyclone DDS 下另做两次独立规划观察，每次 60 秒，共收到 1,855 条规划器状态，未观察到 TF 时间外推错误。定位帧龄最大 0.396 秒，低于 0.5 秒门槛。此结论适用于当前 Jetson 静止条件，实走及 Fast DDS 内部延迟机制尚未验证。
+- 同机同版本直接沿用 Cyclone DDS 基线。构建、传感器或中间件发生变化，或 Cyclone DDS 下再次出现定位或 TF 故障时，再开展针对性复测。若复发，优先同窗比对 `/fast_lio/localization_status` 和 `/tf`。故障后的 `localization_data_stale_or_future` 可能来自故障状态保留旧帧，不能单据此判定雷达时钟错误。保持现有定位时效和恢复门槛。
+
 ## 代码入口与职责
 
 | 改动范围 | 先看这些文件 |
