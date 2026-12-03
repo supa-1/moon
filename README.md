@@ -77,6 +77,8 @@ C 板身份握手与 REARM → 按 J2、J3、J4、J1 初始化 → 默认等待 
 
 ### 导航参数的实际来源
 
+走廊 `explore` 的前进意图上限为 `0.10 m/s`。这是规划请求值，BPX 实际速度由安装的运动后端和机身反馈决定。
+
 - 无视觉入口会从 `robot_config.py` 生成 `.generated/`。当前 `run_navigation.sh` 始终选择 `navigation/navigation_stack/profiles/continuous_<mode>.yaml`，所以只改 `robot_config.py` 的 `NAVIGATION.profiles` 不会改变当前规划器的 profile。该入口使用生成的 `.generated/runtime_budget.json` 和 `.generated/fastlio.yaml`。
 - 魔方导航使用相同的 `profiles/continuous_<mode>.yaml`，并使用该目录的 `runtime_budget.json`、导航工作空间的 `config/fastlio_hallway.yaml`，默认 RMW 为 `rmw_cyclonedds_cpp`。修改视觉参数走 `cube_navigation_config.py`。
 

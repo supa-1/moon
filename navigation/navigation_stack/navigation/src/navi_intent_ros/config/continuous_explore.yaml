@@ -183,7 +183,7 @@ navi_intent_output:
     scan_guard_min_valid_beams: 8
     scan_guard_recovery_frames: 3
     publish_hz: 20.0
-    max_speed_mps: 0.05
+    max_speed_mps: 0.10
     max_yaw_rate_rps: 0.10
     heading_gain: 1.0
     turn_in_place_enter_deg: 60.0

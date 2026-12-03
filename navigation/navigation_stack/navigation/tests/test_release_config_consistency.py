@@ -20,13 +20,17 @@ class ReleaseConfigConsistencyTests(unittest.TestCase):
                 self.assertEqual(packaged.read_bytes(), canonical.read_bytes())
 
     def test_canonical_profiles_keep_the_reviewed_speed_limit(self):
-        for name in ("continuous_explore.yaml", "continuous_course.yaml"):
+        from mission.config import motion_overrides
+
+        self.assertEqual(motion_overrides()["NAV_MAX_VX_MPS"], 0.10)
+        for name, expected in (("continuous_explore.yaml", "0.10"),
+                               ("continuous_course.yaml", "0.05")):
             with self.subTest(profile=name):
                 text = (RELEASE / "profiles" / name).read_text(encoding="utf-8")
                 values = re.findall(
                     r"^\s*max_speed_mps:\s*([^#\s]+)\s*$", text, re.MULTILINE
                 )
-                self.assertEqual(values, ["0.05"])
+                self.assertEqual(values, [expected])
 
     def test_fastlio_release_config_uses_the_effective_quality_key(self):
         text = (NAVIGATION / "config/fastlio_hallway.yaml").read_text(

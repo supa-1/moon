@@ -55,7 +55,7 @@ class RecordedFieldGeometryTests(unittest.TestCase):
         self.assertEqual(explorer.continuous_config.footprint_width_m, .30)
         self.assertEqual(explorer._geometry_radius(), math.hypot(.2, .15))
         self.assertEqual(explorer.config.traversability.safety_margin_m, .01)
-        self.assertEqual(engine.config.max_speed_mps, .05)
+        self.assertEqual(engine.config.max_speed_mps, .10)
         self.assertEqual(engine.config.max_yaw_rate_rps, .1)
 
     def test_route33_free_center_is_rejected_because_the_body_overlaps_occupancy(self):
